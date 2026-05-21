@@ -1,0 +1,72 @@
+import { appSchema, tableSchema } from '@nozbe/watermelondb';
+
+export const schema = appSchema({
+  version: 1,
+  tables: [
+    tableSchema({
+      name: 'categories',
+      columns: [
+        { name: 'server_id', type: 'string', isOptional: true },
+        { name: 'user_id', type: 'string', isOptional: true },
+        { name: 'name', type: 'string' },
+        { name: 'icon', type: 'string' },
+        { name: 'type', type: 'string' },
+        { name: 'color', type: 'string' },
+        { name: 'is_default', type: 'boolean' },
+        { name: 'sync_status', type: 'string' },
+        { name: 'created_at', type: 'number' },
+      ],
+    }),
+    tableSchema({
+      name: 'transactions',
+      columns: [
+        { name: 'server_id', type: 'string', isOptional: true },
+        { name: 'user_id', type: 'string' },
+        { name: 'amount', type: 'number' },
+        { name: 'type', type: 'string' },
+        { name: 'category_id', type: 'string' },
+        { name: 'note', type: 'string', isOptional: true },
+        { name: 'receipt_url', type: 'string', isOptional: true },
+        { name: 'transaction_date', type: 'string' },
+        { name: 'is_recurring', type: 'boolean' },
+        { name: 'recurring_frequency', type: 'string', isOptional: true },
+        { name: 'goal_id', type: 'string', isOptional: true },
+        { name: 'is_deleted', type: 'boolean' },
+        { name: 'sync_status', type: 'string' },
+        { name: 'retry_count', type: 'number' },
+        { name: 'created_at', type: 'number' },
+        { name: 'updated_at', type: 'number' },
+      ],
+    }),
+    tableSchema({
+      name: 'budgets',
+      columns: [
+        { name: 'server_id', type: 'string', isOptional: true },
+        { name: 'user_id', type: 'string' },
+        { name: 'category_id', type: 'string', isOptional: true },
+        { name: 'amount', type: 'number' },
+        { name: 'period', type: 'string' },
+        { name: 'alert_at_percent', type: 'number' },
+        { name: 'notifications_enabled', type: 'boolean' },
+        { name: 'sync_status', type: 'string' },
+        { name: 'created_at', type: 'number' },
+        { name: 'updated_at', type: 'number' },
+      ],
+    }),
+    tableSchema({
+      name: 'goals',
+      columns: [
+        { name: 'server_id', type: 'string', isOptional: true },
+        { name: 'user_id', type: 'string' },
+        { name: 'name', type: 'string' },
+        { name: 'target_amount', type: 'number' },
+        { name: 'current_amount', type: 'number' },
+        { name: 'deadline', type: 'string', isOptional: true },
+        { name: 'is_completed', type: 'boolean' },
+        { name: 'sync_status', type: 'string' },
+        { name: 'created_at', type: 'number' },
+        { name: 'updated_at', type: 'number' },
+      ],
+    }),
+  ],
+});
