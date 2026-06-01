@@ -6,23 +6,26 @@ import { logAuth } from '@/utils/logger';
 // Lets `WebBrowser.openAuthSessionAsync` finish the OAuth redirect when returning to the app.
 WebBrowser.maybeCompleteAuthSession();
 
-function parseTokensFromOAuthRedirect(url: string): {
+function parseOAuthRedirect(url: string): {
+  code: string | null;
   access_token: string | null;
   refresh_token: string | null;
 } {
   try {
     const parsed = new URL(url);
+    let code = parsed.searchParams.get('code');
     let access = parsed.searchParams.get('access_token');
     let refresh = parsed.searchParams.get('refresh_token');
     if (!access && url.includes('#')) {
       const hash = url.split('#')[1];
       const params = new URLSearchParams(hash);
+      code = code ?? params.get('code');
       access = params.get('access_token');
       refresh = params.get('refresh_token');
     }
-    return { access_token: access, refresh_token: refresh };
+    return { code, access_token: access, refresh_token: refresh };
   } catch {
-    return { access_token: null, refresh_token: null };
+    return { code: null, access_token: null, refresh_token: null };
   }
 }
 
@@ -79,7 +82,10 @@ export const authService = {
    * `prompt=select_account` asks Google to show the account chooser when applicable.
    */
   async signInWithGoogleInApp(): Promise<{ cancelled: boolean }> {
-    const redirectUri = AuthSession.makeRedirectUri({ scheme: 'basis' });
+    const redirectUri = AuthSession.makeRedirectUri({
+      scheme: 'basis',
+      path: 'auth/callback',
+    });
     logAuth('authService', 'signInWithGoogleInApp start', { redirectUri });
 
     const { data, error } = await supabase.auth.signInWithOAuth({
@@ -108,10 +114,22 @@ export const authService = {
       return { cancelled: true };
     }
 
-    const { access_token, refresh_token } = parseTokensFromOAuthRedirect(
+    const { code, access_token, refresh_token } = parseOAuthRedirect(
       result.url
     );
-    if (access_token && refresh_token) {
+    if (code) {
+      const { error: sessionError } =
+        await supabase.auth.exchangeCodeForSession(code);
+      if (sessionError) {
+        logAuth(
+          'authService',
+          'exchangeCodeForSession after Google error',
+          sessionError
+        );
+        throw sessionError;
+      }
+      logAuth('authService', 'Google session established from code');
+    } else if (access_token && refresh_token) {
       const { error: sessionError } = await supabase.auth.setSession({
         access_token,
         refresh_token,
@@ -122,9 +140,10 @@ export const authService = {
       }
       logAuth('authService', 'Google session established');
     } else {
-      logAuth('authService', 'Google redirect missing tokens in URL', {
+      logAuth('authService', 'Google redirect missing auth params in URL', {
         urlSample: result.url.slice(0, 80),
       });
+      throw new Error('Google login did not return a usable callback.');
     }
 
     return { cancelled: false };
